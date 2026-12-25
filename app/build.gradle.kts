@@ -15,7 +15,7 @@ android {
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.example.releasetracker"
+        applicationId = "com.marksmobile.matchpulse"
         minSdk = 26
         targetSdk = 35
         versionCode = 2
