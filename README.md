@@ -12,6 +12,7 @@
 ## 📥 Direct APK Download
 
 * 👉 **[Download Latest MatchPulse APK (GitHub Releases)](https://github.com/Marcus-070865/matchpulse-android/releases/latest)**
+* 🔄 **[Add to Obtainium for Automatic Background Updates](https://obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/Marcus-070865/matchpulse-android)** *(Recommended for sideloaders)*
 * 👉 **[View All Releases & Changelogs](https://github.com/Marcus-070865/matchpulse-android/releases)**
 
 *(Enable **Install from unknown sources** in your Android browser or file manager if prompted.)*
