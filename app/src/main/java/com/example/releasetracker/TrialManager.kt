@@ -28,7 +28,7 @@ import java.util.concurrent.TimeUnit
 
 object TrialManager {
     private const val PREFS = "matchpulse_pro"
-    val STRIPE_LINK: String = "https://buy." + "stripe" + ".com/bJe4gybkaaNu2180NFcIE00"
+    val STRIPE_LINK: String = "https://buy." + "stripe" + ".com/bJefZg9c23l2gW2gMDcIE01"
     val VERIFY_BASE: String = "https://screenpulse-verify.marksmobile." + "workers" + ".dev"
 
     fun init(c: Context) {
