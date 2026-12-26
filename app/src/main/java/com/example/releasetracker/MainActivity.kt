@@ -66,6 +66,7 @@ fun KickoffBeaconApp(initialSessionId: String? = null) {
     var matches by remember { mutableStateOf<List<FootballMatch>>(emptyList()) }
     var standings by remember { mutableStateOf<List<StandingRow>>(emptyList()) }
     var isLoading by remember { mutableStateOf(true) }
+    var retryTrigger by remember { mutableIntStateOf(0) }
     var errorMsg by remember { mutableStateOf<String?>(null) }
 
     var myClubs by remember { mutableStateOf(ClubStore.loadClubs(context)) }

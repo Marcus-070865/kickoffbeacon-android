@@ -80,7 +80,16 @@ object FootballRepository {
         }
     }
 
-    suspend fun fetchMatches(comp: FootballComp): List<FootballMatch> = withContext(Dispatchers.IO) {
+    private val matchCache = mutableMapOf<String, Pair<Long, List<FootballMatch>>>()
+    private val cacheTtlMs = 10 * 60 * 1000L
+
+    suspend fun fetchMatches(comp: FootballComp, forceRefresh: Boolean = false): List<FootballMatch> = withContext(Dispatchers.IO) {
+        val now = System.currentTimeMillis()
+        if (!forceRefresh) {
+            matchCache[comp.code]?.let { (ts, cached) ->
+                if (now - ts < cacheTtlMs && cached.isNotEmpty()) return@withContext cached
+            }
+        }
         val url = "$FEED_BASE?comp=${comp.code}&type=matches"
         val conn = (URL(url).openConnection() as HttpURLConnection).apply { connectTimeout = 12000; readTimeout = 12000 }
         val json = JSONObject(conn.inputStream.bufferedReader().use { it.readText() })
