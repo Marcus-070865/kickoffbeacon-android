@@ -58,7 +58,6 @@ fun KickoffBeaconApp(initialSessionId: String? = null) {
     var selectedTab by remember { mutableIntStateOf(0) }
     var searchQuery by remember { mutableStateOf("") }
     var ukTvOnly by remember { mutableStateOf(false) }
-    var banner by remember { mutableStateOf<String?>(null) }
     var clubAlertsEnabled by remember { mutableStateOf(ClubNotificationPrefs.isEnabled(context)) }
     val notifPermLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted -> if (granted) { ClubNotificationPrefs.setEnabled(context, true); clubAlertsEnabled = true; banner = "On-device My Clubs matchday alerts enabled (zero data collected)." } }
     var isSearchOpen by remember { mutableStateOf(false) }
@@ -263,7 +262,6 @@ fun KickoffBeaconApp(initialSessionId: String? = null) {
             confirmButton = { TextButton(onClick = { bannerMsg = null }) { Text("OK") } }
         )
     }
-    banner?.let { msg -> AlertDialog(onDismissRequest = { banner = null }, title = { Text("KickoffBeacon") }, text = { Text(msg) }, confirmButton = { TextButton(onClick = { banner = null }) { Text("OK") } }) }
     lockedFeature?.let { feat ->
         ProUnlockDialog(featureName = feat, onUnlocked = { isPro = true }, onDismiss = { lockedFeature = null })
     }
