@@ -242,10 +242,22 @@ fun KickoffBeaconApp(initialSessionId: String? = null) {
                     color = Color.LightGray,
                     textAlign = TextAlign.Center
                 )
-                else -> LazyColumn(
-                    contentPadding = PaddingValues(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
+                else -> {
+                    val matchListState = androidx.compose.foundation.lazy.rememberLazyListState()
+                    LaunchedEffect(selectedTab, selectedComp, filteredMatches.size, searchQuery) {
+                        if (filteredMatches.isNotEmpty()) {
+                            val idx = if (selectedTab == 0 || selectedTab == 3 || searchQuery.isNotBlank()) {
+                                val found = filteredMatches.indexOfFirst { !it.ukDate.isBefore(today) }
+                                if (found >= 0) found else (filteredMatches.size - 1)
+                            } else 0
+                            matchListState.scrollToItem(idx)
+                        }
+                    }
+                    LazyColumn(
+                        state = matchListState,
+                        contentPadding = PaddingValues(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
                     items(filteredMatches, key = { it.id }) { match ->
                         MatchCard(
                             match = match,
@@ -258,6 +270,7 @@ fun KickoffBeaconApp(initialSessionId: String? = null) {
                             onShare = { requirePro("Match Sharing") { ClubStore.shareMatch(context, match) } }
                         )
                     }
+                }
                 }
             }
         }
