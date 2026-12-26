@@ -343,6 +343,13 @@ fun MatchCard(
                 }
             }
 
+            if (match.tvChannel.contains("Blackout", true) && match.globalTvHint.isNotBlank()) {
+                Text(
+                    text = "🌍 ${match.globalTvHint}",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = Color(0xFF94A3B8)
+                )
+            }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
                 if (!isFinished) {
                     TextButton(onClick = onCalendar, contentPadding = PaddingValues(horizontal = 8.dp)) {

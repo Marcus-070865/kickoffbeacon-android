@@ -38,7 +38,14 @@ data class FootballMatch(
     val ukDate: LocalDate,
     val ukTimeLabel: String,
     val tvChannel: String
-)
+) {
+    val globalTvHint: String
+        get() = when (compCode) {
+            "PL" -> "Global TV: Peacock / USA (US) • Fubo (CA) • beIN / TOD"
+            "ELC" -> "Global TV: Paramount+ / CBS (US) • iFollow Intl"
+            else -> ""
+        }
+}
 
 data class StandingRow(
     val position: Int,
@@ -158,7 +165,7 @@ object ClubStore {
         val intent = Intent(Intent.ACTION_INSERT).apply {
             data = CalendarContract.Events.CONTENT_URI
             putExtra(CalendarContract.Events.TITLE, "${match.homeTeam} vs ${match.awayTeam} (${match.compName})")
-            putExtra(CalendarContract.Events.DESCRIPTION, "UK TV: ${match.tvChannel} • Kickoff ${match.ukTimeLabel} UK")
+            putExtra(CalendarContract.Events.DESCRIPTION, "UK TV: ${match.tvChannel}${if (match.tvChannel.contains("Blackout") && match.globalTvHint.isNotBlank()) " (${match.globalTvHint})" else ""} • Kickoff ${match.ukTimeLabel} UK")
             putExtra(CalendarContract.EXTRA_EVENT_BEGIN_TIME, startMs)
             putExtra(CalendarContract.EXTRA_EVENT_END_TIME, startMs + 2 * 3600 * 1000L)
         }
