@@ -154,7 +154,7 @@ object ClubStore {
     }
 
     fun addKickoffReminder(c: Context, match: FootballMatch) {
-        val startMs = runCatching { Instant.parse(match.utcDate).toEpochMilli() }.getOrElse { System.currentTimeMillis() }
+        val startMs = runCatching { Instant.parse(match.utcDate).minusSeconds(900).toEpochMilli() }.getOrElse { System.currentTimeMillis() }
         val intent = Intent(Intent.ACTION_INSERT).apply {
             data = CalendarContract.Events.CONTENT_URI
             putExtra(CalendarContract.Events.TITLE, "${match.homeTeam} vs ${match.awayTeam} (${match.compName})")
@@ -173,7 +173,7 @@ object ClubStore {
 
     fun shareMatch(c: Context, match: FootballMatch) {
         val scoreLine = if (match.homeScore != null && match.awayScore != null) "${match.homeScore}-${match.awayScore}" else "Kickoff ${match.ukTimeLabel} UK"
-        val txt = "${match.homeTeam} vs ${match.awayTeam} (${match.compName}) — $scoreLine • TV: ${match.tvChannel} (via MatchPulse)"
+        val txt = "${match.homeTeam} vs ${match.awayTeam} (${match.compName}) — $scoreLine • TV: ${match.tvChannel} (via KickoffBeacon)"
         val send = Intent(Intent.ACTION_SEND).apply { type = "text/plain"; putExtra(Intent.EXTRA_TEXT, txt) }
         c.startActivity(Intent.createChooser(send, "Share Match"))
     }

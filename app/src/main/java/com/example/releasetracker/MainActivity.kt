@@ -2,6 +2,14 @@
 package com.example.releasetracker
 
 import android.os.Bundle
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.outlined.NotificationsNone
+import androidx.core.content.ContextCompat
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.*
@@ -37,18 +45,21 @@ class MainActivity : ComponentActivity() {
                     onSurface = Color.White
                 )
             ) {
-                MatchPulseApp(initialSession)
+                KickoffBeaconApp(initialSession)
             }
         }
     }
 }
 
 @Composable
-fun MatchPulseApp(initialSessionId: String? = null) {
+fun KickoffBeaconApp(initialSessionId: String? = null) {
     val context = LocalContext.current
     var selectedComp by remember { mutableStateOf(FootballComp.PL) }
     var selectedTab by remember { mutableIntStateOf(0) }
     var searchQuery by remember { mutableStateOf("") }
+    var ukTvOnly by remember { mutableStateOf(false) }
+    var clubAlertsEnabled by remember { mutableStateOf(ClubNotificationPrefs.isEnabled(context)) }
+    val notifPermLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted -> if (granted) { ClubNotificationPrefs.setEnabled(context, true); clubAlertsEnabled = true; banner = "On-device My Clubs matchday alerts enabled (zero data collected)." } }
     var isSearchOpen by remember { mutableStateOf(false) }
 
     var matches by remember { mutableStateOf<List<FootballMatch>>(emptyList()) }
@@ -88,15 +99,16 @@ fun MatchPulseApp(initialSessionId: String? = null) {
     }
 
     val today = remember { LocalDate.now() }
-    val filteredMatches = remember(matches, selectedTab, myClubs, searchQuery) {
+    val filteredMatches = remember(matches, selectedTab, myClubs, searchQuery, ukTvOnly) {
         val base = when (selectedTab) {
             0 -> matches.filter { it.status != "FINISHED" && !it.ukDate.isBefore(today.minusDays(1)) }
             1 -> matches.filter { it.status == "FINISHED" }.reversed()
             3 -> matches.filter { myClubs.contains(it.homeTeam) || myClubs.contains(it.awayTeam) }
             else -> matches
         }
-        if (searchQuery.isBlank()) base
-        else base.filter { it.homeTeam.contains(searchQuery, true) || it.awayTeam.contains(searchQuery, true) || it.tvChannel.contains(searchQuery, true) }
+        val tvFiltered = if (ukTvOnly) base.filter { !it.tvChannel.contains("Blackout", true) && !it.tvChannel.equals("UK TBA", true) } else base
+        if (searchQuery.isBlank()) tvFiltered
+        else tvFiltered.filter { it.homeTeam.contains(searchQuery, true) || it.awayTeam.contains(searchQuery, true) || it.tvChannel.contains(searchQuery, true) }
     }
 
     Scaffold(
@@ -110,7 +122,7 @@ fun MatchPulseApp(initialSessionId: String? = null) {
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
-                            "MatchPulse",
+                            "KickoffBeacon",
                             style = MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.ExtraBold,
                             color = Color(0xFF10B981),
@@ -120,9 +132,40 @@ fun MatchPulseApp(initialSessionId: String? = null) {
                         Surface(color = Color(0xFF1E293B), shape = RoundedCornerShape(6.dp)) {
                             Text("UK TV & LIVE", modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp), style = MaterialTheme.typography.labelSmall, color = Color(0xFF38BDF8))
                         }
+                        if (isPro) {
+                            Spacer(Modifier.width(6.dp))
+                            Surface(color = Color(0xFF065F46), shape = RoundedCornerShape(6.dp)) {
+                                Text("PRO", modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = Color(0xFF34D399))
+                            }
+                        }
                     }
-                    IconButton(onClick = { isSearchOpen = !isSearchOpen; if (!isSearchOpen) searchQuery = "" }) {
-                        Icon(if (isSearchOpen) Icons.Default.Close else Icons.Default.Search, contentDescription = "Search", tint = Color.White)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        IconButton(onClick = {
+                            requirePro("My Clubs Matchday Alerts") {
+                                if (clubAlertsEnabled) {
+                                    ClubNotificationPrefs.setEnabled(context, false)
+                                    clubAlertsEnabled = false
+                                    banner = "On-device matchday alerts turned off."
+                                } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                                    ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+                                ) {
+                                    notifPermLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                                } else {
+                                    ClubNotificationPrefs.setEnabled(context, true)
+                                    clubAlertsEnabled = true
+                                    banner = "On-device My Clubs matchday alerts enabled (zero data collected)."
+                                }
+                            }
+                        }) {
+                            Icon(
+                                if (clubAlertsEnabled) Icons.Default.Notifications else Icons.Outlined.NotificationsNone,
+                                contentDescription = "Matchday Alerts",
+                                tint = if (clubAlertsEnabled) Color(0xFFFACC15) else Color.LightGray
+                            )
+                        }
+                        IconButton(onClick = { isSearchOpen = !isSearchOpen; if (!isSearchOpen) searchQuery = "" }) {
+                            Icon(if (isSearchOpen) Icons.Default.Close else Icons.Default.Search, contentDescription = "Search", tint = Color.White)
+                        }
                     }
                 }
                 if (isSearchOpen) {
@@ -138,6 +181,13 @@ fun MatchPulseApp(initialSessionId: String? = null) {
                     contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
+                    item {
+                        FilterChip(
+                            selected = ukTvOnly,
+                            onClick = { ukTvOnly = !ukTvOnly },
+                            label = { Text("📺 On UK TV") }
+                        )
+                    }
                     items(FootballComp.entries) { comp ->
                         FilterChip(
                             selected = selectedComp == comp,
@@ -175,7 +225,7 @@ fun MatchPulseApp(initialSessionId: String? = null) {
                 isLoading -> CircularProgressIndicator(Modifier.align(Alignment.Center), color = Color(0xFF10B981))
                 errorMsg != null -> Text(errorMsg!!, Modifier.align(Alignment.Center).padding(24.dp), color = Color.LightGray)
                 selectedTab == 2 -> StandingsList(standings, myClubs) { club ->
-                    requirePro("My Clubs Watchlist") { myClubs = ClubStore.toggleClub(context, club) }
+                    requirePro("My Clubs Watchlist") { myClubs = ClubStore.toggleClub(context, club); ClubNotificationPrefs.triggerImmediateCheck(context) }
                 }
                 filteredMatches.isEmpty() -> Text(
                     if (selectedTab == 3) "Tap the star next to any club to follow their fixtures here." else "No matches found for this filter.",
@@ -207,7 +257,7 @@ fun MatchPulseApp(initialSessionId: String? = null) {
     bannerMsg?.let { msg ->
         AlertDialog(
             onDismissRequest = { bannerMsg = null },
-            title = { Text("MatchPulse Pro") },
+            title = { Text("KickoffBeacon Pro") },
             text = { Text(msg) },
             confirmButton = { TextButton(onClick = { bannerMsg = null }) { Text("OK") } }
         )
