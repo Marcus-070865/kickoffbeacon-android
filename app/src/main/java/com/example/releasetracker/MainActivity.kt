@@ -93,7 +93,7 @@ fun KickoffBeaconApp(initialSessionId: String? = null) {
         errorMsg = null
         runCatching {
             matches = if (isSearchOpen || selectedTab == 3) FootballComp.entries.flatMap { runCatching { FootballRepository.fetchMatches(it) }.getOrElse { emptyList() } }.distinctBy { it.id }.sortedBy { it.utcDate } else FootballRepository.fetchMatches(selectedComp)
-            standings = FootballRepository.fetchStandings(selectedComp)
+            standings = runCatching { FootballRepository.fetchStandings(selectedComp) }.getOrElse { emptyList() }
         }.onFailure {
             errorMsg = "Unable to load live fixtures. Check connection."
         }

@@ -96,7 +96,7 @@ object FootballRepository {
             }
         }
         val url = "$FEED_BASE?comp=${comp.code}&type=matches"
-        val conn = (URL(url).openConnection() as HttpURLConnection).apply { connectTimeout = 12000; readTimeout = 12000 }
+        val conn = (URL(url).openConnection() as HttpURLConnection).apply { connectTimeout = 12000; readTimeout = 12000; setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/120.0 Mobile Safari/537.36") }
         val json = JSONObject(conn.inputStream.bufferedReader().use { it.readText() })
         val arr = json.optJSONArray("matches") ?: return@withContext emptyList()
         val ukZone = ZoneId.of("Europe/London")
@@ -135,7 +135,7 @@ object FootballRepository {
 
     suspend fun fetchStandings(comp: FootballComp): List<StandingRow> = withContext(Dispatchers.IO) {
         val url = "$FEED_BASE?comp=${comp.code}&type=standings"
-        val conn = (URL(url).openConnection() as HttpURLConnection).apply { connectTimeout = 12000; readTimeout = 12000 }
+        val conn = (URL(url).openConnection() as HttpURLConnection).apply { connectTimeout = 12000; readTimeout = 12000; setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/120.0 Mobile Safari/537.36") }
         val json = JSONObject(conn.inputStream.bufferedReader().use { it.readText() })
         val standings = json.optJSONArray("standings") ?: return@withContext emptyList()
         if (standings.length() == 0) return@withContext emptyList()
