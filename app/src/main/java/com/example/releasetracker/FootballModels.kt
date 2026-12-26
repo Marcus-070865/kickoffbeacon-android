@@ -96,8 +96,20 @@ object FootballRepository {
             }
         }
         val url = "$FEED_BASE?comp=${comp.code}&type=matches"
-        val conn = (URL(url).openConnection() as HttpURLConnection).apply { connectTimeout = 12000; readTimeout = 12000; setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/120.0 Mobile Safari/537.36") }
-        val json = JSONObject(conn.inputStream.bufferedReader().use { it.readText() })
+        var rawText: String? = null
+        var lastErr: Exception? = null
+        repeat(2) { attempt ->
+            if (rawText == null) {
+                try {
+                    val conn = (URL(url).openConnection() as HttpURLConnection).apply { connectTimeout = 12000; readTimeout = 12000; setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/120.0 Mobile Safari/537.36") }
+                    rawText = conn.inputStream.bufferedReader().use { it.readText() }
+                } catch (e: Exception) {
+                    lastErr = e
+                    if (attempt == 0) kotlinx.coroutines.delay(1200)
+                }
+            }
+        }
+        val json = JSONObject(rawText ?: throw (lastErr ?: Exception("Network error")))
         val arr = json.optJSONArray("matches") ?: return@withContext emptyList()
         val ukZone = ZoneId.of("Europe/London")
         val timeFmt = DateTimeFormatter.ofPattern("HH:mm")

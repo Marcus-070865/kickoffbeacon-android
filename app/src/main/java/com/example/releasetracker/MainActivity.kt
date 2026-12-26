@@ -232,7 +232,11 @@ fun KickoffBeaconApp(initialSessionId: String? = null) {
         Box(Modifier.fillMaxSize().padding(padding)) {
             when {
                 isLoading -> CircularProgressIndicator(Modifier.align(Alignment.Center), color = Color(0xFF10B981))
-                errorMsg != null -> Text(errorMsg!!, Modifier.align(Alignment.Center).padding(24.dp), color = Color.LightGray)
+                errorMsg != null -> Column(Modifier.align(Alignment.Center).padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(errorMsg!!, color = Color.LightGray, textAlign = TextAlign.Center)
+                    Spacer(Modifier.height(12.dp))
+                    Button(onClick = { retryTrigger++ }) { Text("Retry") }
+                }
                 selectedTab == 2 -> StandingsList(standings, myClubs) { club ->
                     requirePro("My Clubs Watchlist") { myClubs = ClubStore.toggleClub(context, club); ClubNotificationPrefs.triggerImmediateCheck(context) }
                 }
