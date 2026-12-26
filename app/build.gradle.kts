@@ -18,7 +18,7 @@ android {
         applicationId = "com.marksmobile.matchpulse"
         minSdk = 26
         targetSdk = 35
-        versionCode = 3
+        versionCode = 4
         versionName = "1.1"
 
         val tmdbKey = System.getenv("TMDB_API_KEY")

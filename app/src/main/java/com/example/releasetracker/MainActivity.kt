@@ -91,7 +91,7 @@ fun KickoffBeaconApp(initialSessionId: String? = null) {
         isLoading = true
         errorMsg = null
         runCatching {
-            matches = FootballRepository.fetchMatches(selectedComp)
+            matches = if (isSearchOpen) FootballComp.entries.flatMap { runCatching { FootballRepository.fetchMatches(it) }.getOrElse { emptyList() } }.distinctBy { it.id }.sortedBy { it.utcDate } else FootballRepository.fetchMatches(selectedComp)
             standings = FootballRepository.fetchStandings(selectedComp)
         }.onFailure {
             errorMsg = "Unable to load live fixtures. Check connection."
@@ -173,7 +173,14 @@ fun KickoffBeaconApp(initialSessionId: String? = null) {
                     OutlinedTextField(
                         value = searchQuery,
                         onValueChange = { searchQuery = it },
-                        placeholder = { Text("Search team or Sky / TNT / BBC...") },
+                        placeholder = { Text("Search any club across all leagues or Sky / TNT...") },
+                        trailingIcon = {
+                            if (searchQuery.isNotEmpty()) {
+                                IconButton(onClick = { searchQuery = "" }) {
+                                    Icon(Icons.Default.Close, contentDescription = "Clear search", tint = Color.LightGray)
+                                }
+                            }
+                        },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)
                     )
