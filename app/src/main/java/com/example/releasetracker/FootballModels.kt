@@ -65,18 +65,23 @@ object FootballRepository {
     private fun detectUkBroadcaster(compCode: String, ukDateTime: ZonedDateTime): String {
         val day = ukDateTime.dayOfWeek
         val hour = ukDateTime.hour
+        val isUkHolidayExemption = (ukDateTime.monthValue == 12 && ukDateTime.dayOfMonth == 26) || (ukDateTime.monthValue == 1 && ukDateTime.dayOfMonth == 1)
         return when (compCode) {
             "CL" -> if (day == DayOfWeek.TUESDAY) "Amazon Prime / TNT" else "TNT Sports"
-            "ELC" -> if (day == DayOfWeek.SATURDAY && hour == 15) "Highlights (ITV4)" else "Sky Sports+"
+            "ELC" -> if (day == DayOfWeek.SATURDAY && hour == 15 && !isUkHolidayExemption) "3pm UK Blackout (ITV4)" else "Sky Sports+"
             "PL" -> when {
                 day == DayOfWeek.SATURDAY && hour < 14 -> "TNT Sports 1"
-                day == DayOfWeek.SATURDAY && hour in 14..16 -> "3pm Blackout (BBC 5 Live)"
+                day == DayOfWeek.SATURDAY && hour in 14..16 -> "3pm UK Blackout"
                 day == DayOfWeek.SATURDAY && hour >= 17 -> "Sky Sports PL"
                 day == DayOfWeek.SUNDAY -> "Sky Sports PL"
                 day == DayOfWeek.MONDAY || day == DayOfWeek.FRIDAY -> "Sky Sports PL"
                 else -> "TNT Sports / Prime"
             }
-            else -> "Premier Sports / LALIGATV"
+            "PD" -> "Premier Sports / LALIGATV"
+            "BL1" -> "Sky Sports Football"
+            "SA" -> "TNT Sports / OneFootball"
+            "FL1" -> "Ligue 1 Pass / TNT"
+            else -> "UK TV TBA"
         }
     }
 

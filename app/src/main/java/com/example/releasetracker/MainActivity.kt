@@ -88,11 +88,11 @@ fun KickoffBeaconApp(initialSessionId: String? = null) {
         if (TrialManager.hasProAccess(context)) action() else lockedFeature = feature
     }
 
-    LaunchedEffect(selectedComp) {
+    LaunchedEffect(selectedComp, selectedTab, isSearchOpen, retryTrigger) {
         isLoading = true
         errorMsg = null
         runCatching {
-            matches = if (isSearchOpen) FootballComp.entries.flatMap { runCatching { FootballRepository.fetchMatches(it) }.getOrElse { emptyList() } }.distinctBy { it.id }.sortedBy { it.utcDate } else FootballRepository.fetchMatches(selectedComp)
+            matches = if (isSearchOpen || selectedTab == 3) FootballComp.entries.flatMap { runCatching { FootballRepository.fetchMatches(it) }.getOrElse { emptyList() } }.distinctBy { it.id }.sortedBy { it.utcDate } else FootballRepository.fetchMatches(selectedComp)
             standings = FootballRepository.fetchStandings(selectedComp)
         }.onFailure {
             errorMsg = "Unable to load live fixtures. Check connection."
