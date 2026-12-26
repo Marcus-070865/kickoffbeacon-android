@@ -86,13 +86,70 @@ object FootballRepository {
     }
 
     private val matchCache = mutableMapOf<String, Pair<Long, List<FootballMatch>>>()
-    private val cacheTtlMs = 10 * 60 * 1000L
+    private val cacheTtlMs = 30 * 60 * 1000L
+    @Volatile var appContext: Context? = null
+
+    private fun parseMatchesJson(comp: FootballComp, raw: String): List<FootballMatch> {
+        val json = JSONObject(raw)
+        val arr = json.optJSONArray("matches") ?: return emptyList()
+        val ukZone = ZoneId.of("Europe/London")
+        val timeFmt = DateTimeFormatter.ofPattern("HH:mm")
+        val list = mutableListOf<FootballMatch>()
+        for (i in 0 until arr.length()) {
+            val m = arr.getJSONObject(i)
+            val utcStr = m.optString("utcDate", "")
+            val zdt = runCatching { Instant.parse(utcStr).atZone(ukZone) }.getOrElse { ZonedDateTime.now(ukZone) }
+            val home = m.getJSONObject("homeTeam")
+            val away = m.getJSONObject("awayTeam")
+            val fullTime = m.optJSONObject("score")?.optJSONObject("fullTime")
+            val hScore = if (fullTime != null && !fullTime.isNull("home")) fullTime.getInt("home") else null
+            val aScore = if (fullTime != null && !fullTime.isNull("away")) fullTime.getInt("away") else null
+            list.add(
+                FootballMatch(
+                    id = m.optInt("id"),
+                    compCode = comp.code,
+                    compName = comp.label,
+                    homeTeam = home.optString("shortName").ifBlank { home.optString("name", "Home") },
+                    awayTeam = away.optString("shortName").ifBlank { away.optString("name", "Away") },
+                    homeCrest = home.optString("crest", ""),
+                    awayCrest = away.optString("crest", ""),
+                    utcDate = utcStr,
+                    ukDate = zdt.toLocalDate(),
+                    ukTimeLabel = zdt.format(timeFmt),
+                    status = m.optString("status", "TIMED"),
+                    homeScore = hScore,
+                    awayScore = aScore,
+                    tvChannel = detectUkBroadcaster(comp.code, zdt)
+                )
+            )
+        }
+        return list.sortedBy { it.utcDate }
+    }
+
+    suspend fun preloadOtherLeagues() = withContext(Dispatchers.IO) {
+        for (comp in FootballComp.entries) {
+            if (matchCache.containsKey(comp.code)) continue
+            runCatching { fetchMatches(comp) }
+            kotlinx.coroutines.delay(1500)
+        }
+    }
 
     suspend fun fetchMatches(comp: FootballComp, forceRefresh: Boolean = false): List<FootballMatch> = withContext(Dispatchers.IO) {
         val now = System.currentTimeMillis()
         if (!forceRefresh) {
             matchCache[comp.code]?.let { (ts, cached) ->
                 if (now - ts < cacheTtlMs && cached.isNotEmpty()) return@withContext cached
+            }
+            appContext?.getSharedPreferences("kickoffbeacon_feed_cache", Context.MODE_PRIVATE)?.let { prefs ->
+                val savedTs = prefs.getLong("ts_${comp.code}", 0L)
+                val savedJson = prefs.getString("json_${comp.code}", null)
+                if (!savedJson.isNullOrBlank() && now - savedTs < cacheTtlMs) {
+                    val parsed = runCatching { parseMatchesJson(comp, savedJson) }.getOrElse { emptyList() }
+                    if (parsed.isNotEmpty()) {
+                        matchCache[comp.code] = savedTs to parsed
+                        return@withContext parsed
+                    }
+                }
             }
         }
         val url = "$FEED_BASE?comp=${comp.code}&type=matches"
@@ -109,7 +166,20 @@ object FootballRepository {
                 }
             }
         }
-        val json = JSONObject(rawText ?: throw (lastErr ?: Exception("Network error")))
+        val nonNullRaw = rawText ?: throw (lastErr ?: Exception("Network error"))
+        val sorted = parseMatchesJson(comp, nonNullRaw)
+        if (sorted.isNotEmpty()) {
+            val ts = System.currentTimeMillis()
+            matchCache[comp.code] = ts to sorted
+            appContext?.getSharedPreferences("kickoffbeacon_feed_cache", Context.MODE_PRIVATE)
+                ?.edit()
+                ?.putLong("ts_${comp.code}", ts)
+                ?.putString("json_${comp.code}", nonNullRaw)
+                ?.apply()
+        }
+        return@withContext sorted
+        @Suppress("UNREACHABLE_CODE")
+        val json = JSONObject(nonNullRaw)
         val arr = json.optJSONArray("matches") ?: return@withContext emptyList()
         val ukZone = ZoneId.of("Europe/London")
         val timeFmt = DateTimeFormatter.ofPattern("HH:mm")

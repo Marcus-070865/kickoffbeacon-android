@@ -75,6 +75,7 @@ fun KickoffBeaconApp(initialSessionId: String? = null) {
     var bannerMsg by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(initialSessionId) {
+        FootballRepository.appContext = context.applicationContext
         TrialManager.init(context)
         isPro = TrialManager.hasProAccess(context)
         if (!initialSessionId.isNullOrBlank() && !TrialManager.isUnlocked(context)) {
@@ -98,6 +99,7 @@ fun KickoffBeaconApp(initialSessionId: String? = null) {
             errorMsg = "Unable to load live fixtures. Check connection."
         }
         isLoading = false
+        kotlinx.coroutines.launch { FootballRepository.preloadOtherLeagues() }
     }
 
     val today = remember { LocalDate.now() }
