@@ -60,7 +60,7 @@ object ClubNotificationPrefs {
 class ClubMatchdayWorker(appContext: Context, params: WorkerParameters) : CoroutineWorker(appContext, params) {
     override suspend fun doWork(): Result {
         if (!ClubNotificationPrefs.isEnabled(applicationContext)) return Result.success()
-        if (!TrialManager.isUnlocked(applicationContext) && TrialManager.daysLeft(applicationContext) <= 0) return Result.success()
+        if (!TrialManager.hasProAccess(applicationContext)) return Result.success()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
             ContextCompat.checkSelfPermission(applicationContext, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
         ) return Result.success()
