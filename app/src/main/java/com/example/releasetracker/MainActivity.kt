@@ -99,8 +99,8 @@ fun KickoffBeaconApp(initialSessionId: String? = null) {
             errorMsg = "Unable to load live fixtures. Check connection."
         }
         isLoading = false
-        kotlinx.coroutines.launch { FootballRepository.preloadOtherLeagues() }
     }
+    LaunchedEffect(Unit) { FootballRepository.preloadOtherLeagues() }
 
     val today = remember { LocalDate.now() }
     val filteredMatches = remember(matches, selectedTab, myClubs, searchQuery, ukTvOnly) {
