@@ -2,6 +2,9 @@ package com.example.releasetracker
 
 import android.content.Context
 import android.content.Intent
+import android.widget.Toast
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.SystemUpdate
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -111,5 +114,13 @@ fun AutoUpdateBanner() {
                 )
             }
         }
+    }
+}
+
+@Composable
+fun CheckUpdateIconButton() {
+    val ctx = LocalContext.current; val sc = rememberCoroutineScope(); var chk by remember { mutableStateOf(false) }
+    IconButton(enabled = !chk, onClick = { chk = true; Toast.makeText(ctx, "Checking for updates...", Toast.LENGTH_SHORT).show(); sc.launch { val i = AppUpdater.checkLatest(); if (i != null) { Toast.makeText(ctx, "Downloading v\${i.version}...", Toast.LENGTH_SHORT).show(); runCatching { AppUpdater.downloadAndInstall(ctx, i.apkUrl) } } else Toast.makeText(ctx, "Up to date (v\${BuildConfig.VERSION_NAME})", Toast.LENGTH_SHORT).show(); chk = false } }) {
+        Icon(Icons.Default.SystemUpdate, "Check for Updates", tint = if (chk) Color(0xFFFACC15) else Color(0xFF38BDF8))
     }
 }
