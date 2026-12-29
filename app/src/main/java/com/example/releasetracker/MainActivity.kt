@@ -19,6 +19,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.*
 import androidx.compose.ui.*
 import androidx.compose.ui.draw.clip
@@ -37,6 +39,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         val initialSession = intent?.data?.getQueryParameter("session_id")
         setContent {
+            CompositionLocalProvider(LocalIndication provides ripple(color = Color(0xFFFACC15))) {
             MaterialTheme(
                 colorScheme = darkColorScheme(
                     primary = Color(0xFF10B981),
@@ -48,7 +51,8 @@ class MainActivity : ComponentActivity() {
                 KickoffBeaconApp(initialSession)
             }
         }
-    }
+                }
+        }
 }
 
 @Composable
