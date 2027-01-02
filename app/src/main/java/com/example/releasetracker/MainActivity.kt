@@ -138,7 +138,7 @@ fun KickoffBeaconApp(initialSessionId: String? = null) {
                         )
                         Spacer(Modifier.width(8.dp))
                         Surface(color = Color(0xFF1E293B), shape = RoundedCornerShape(6.dp)) {
-                            Text("UK TV & LIVE", modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp), style = MaterialTheme.typography.labelSmall, color = Color(0xFF38BDF8))
+                            Text("v${BuildConfig.VERSION_NAME} • UK TV", modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp), style = MaterialTheme.typography.labelSmall, color = Color(0xFF38BDF8))
                         }
                         if (isPro) {
                             Spacer(Modifier.width(6.dp))
